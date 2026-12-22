@@ -2,11 +2,83 @@
   "config": {
     "step": {
       "user": {
-        "title": "Veolia Eau"
+        "title": "Votre commune",
+        "description": "Le code postal indique quel portail Veolia gère votre eau.",
+        "data": {
+          "postal_code": "Code postal"
+        }
+      },
+      "commune": {
+        "title": "Votre commune",
+        "data": {
+          "commune": "Commune"
+        }
+      },
+      "credentials": {
+        "title": "Compte Veolia",
+        "description": "L'e-mail et le mot de passe utilisés sur le site de Veolia.",
+        "data": {
+          "username": "E-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter à Veolia",
+        "description": "Veolia a refusé la connexion enregistrée, ou demande un code de vérification.",
+        "data": {
+          "username": "E-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "reconfigure": {
+        "title": "Compte Veolia",
+        "description": "Saisissez les nouveaux identifiants du même compte.",
+        "data": {
+          "username": "E-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "code": {
+        "title": "Code de vérification",
+        "description": "Veolia vous a envoyé un code, par e-mail ou SMS. L'e-mail peut parler d'une activité suspecte : il s'agit de cette connexion. Le code est valable quelques minutes.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "contract": {
+        "title": "Contrat",
+        "description": "Ce compte a plusieurs contrats. Ajoutez de nouveau l'intégration pour les autres.",
+        "data": {
+          "contract": "Contrat"
+        }
       }
     },
+    "error": {
+      "invalid_postal_code": "Un code postal comporte 5 chiffres",
+      "no_commune": "Aucune commune trouvée pour ce code postal",
+      "unknown_portal": "Cette commune utilise un portail pas encore pris en charge ({portal})",
+      "not_served": "Veolia ne fournit pas l'eau dans cette commune",
+      "maintenance": "Le portail de cette commune est en maintenance, réessayez plus tard",
+      "invalid_auth": "E-mail ou mot de passe incorrect",
+      "invalid_code": "Code incorrect",
+      "code_expired": "Le code a expiré : reconnectez-vous pour en recevoir un nouveau",
+      "cannot_connect": "Veolia est indisponible ou bloque les tentatives pour le moment, réessayez plus tard",
+      "unknown": "Réponse inattendue de Veolia, consultez les journaux"
+    },
     "abort": {
-      "not_implemented": "Cette version est un squelette de développement : la connexion à Veolia n'est pas encore disponible."
+      "already_configured": "Tous les contrats de ce compte sont déjà configurés",
+      "no_contract": "Ce compte n'a aucun contrat",
+      "wrong_account": "Ce compte ne contient pas le contrat configuré",
+      "reauth_successful": "Reconnexion réussie",
+      "reconfigure_successful": "Identifiants mis à jour"
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Veolia a refusé la connexion ou demande un code de vérification"
+    },
+    "update_failed": {
+      "message": "Impossible de lire les données Veolia : {error}"
     }
   }
 }

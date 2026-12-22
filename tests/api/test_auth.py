@@ -12,8 +12,7 @@ from custom_components.veolia_eau.api import (
     VeoliaConnectionError,
     VeoliaResponseError,
 )
-
-from .fake_veolia import CODE, PASSWORD, PORTAL, USERNAME, cognito_error
+from tests.fake_veolia import CODE, PASSWORD, PORTAL, USERNAME, cognito_error
 
 PASSWORD_FLOW = "USER_PASSWORD_AUTH"
 REFRESH_FLOW = "REFRESH_TOKEN_AUTH"

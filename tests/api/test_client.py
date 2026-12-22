@@ -12,8 +12,7 @@ from custom_components.veolia_eau.api import (
     VeoliaConnectionError,
     VeoliaResponseError,
 )
-
-from .fake_veolia import (
+from tests.fake_veolia import (
     CODE,
     CONTRACT_ID,
     PASSWORD,

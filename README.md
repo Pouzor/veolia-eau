@@ -12,8 +12,8 @@ Home Assistant integration (HACS) that collects the water consumption published
 by Veolia in France (`eau.veolia.fr` and related portals), dated on the day the
 water was used and ready for the Energy dashboard.
 
-> 🚧 **Not usable yet.** This is the skeleton of the project: it installs, but
-> cannot sign in to Veolia. See [FEATURE.md](FEATURE.md) for the scope and the
+> 🚧 **Not usable yet.** An account can be added, but there is no sensor nor
+> statistic so far. See [FEATURE.md](FEATURE.md) for the scope and the
 > plan.
 
 Not affiliated with or endorsed by Veolia.

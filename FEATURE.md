@@ -140,7 +140,7 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
 - [x] **Phase 1 — Client.** `auth.py`, `client.py`, `models.py`; problems 7
   (protocol), 8 (error classes), 9, 10. *Done when a script lists the real
   consumption of an account and anonymised fixtures are recorded.*
-- [ ] **Phase 2 — Setup.** Commune, credentials, code, contract, reauth,
+- [x] **Phase 2 — Setup.** Commune, credentials, code, contract, reauth,
   reconfigure; problems 7 and 11. *Done when an account can be added in the dev
   instance, with and without a code.*
 - [ ] **Phase 3 — Data.** Coordinator, sensors, statistics, history import; problems 1 to 6 and
