@@ -3,6 +3,7 @@
 All values are made up.
 """
 
+import re
 from datetime import date, timedelta
 from http import HTTPStatus
 
@@ -114,6 +115,22 @@ class FakeVeolia:
             },
             body,
         )
+
+    def publish(self, *records: dict) -> None:
+        """Serve these days, by month. Call again to change what is published."""
+        first_call = not hasattr(self, "published")
+        self.published = records
+        if first_call:
+            url = re.compile(rf"{BACKEND}/consommations/\w+/journalieres")
+            self.mocker.get(url, side_effect=self._month)
+
+    async def _month(self, method, url, _data) -> AiohttpClientMockResponse:
+        token = self.mocker.mock_calls[-1][3]["Authorization"].split()[1]
+        if self.reject_all_tokens or token not in self.valid_tokens:
+            return AiohttpClientMockResponse(method, url, self.rejection)
+        month = f"{url.query['annee']}-{int(url.query['mois']):02}"
+        body = [r for r in self.published if r["date_releve"].startswith(month)]
+        return AiohttpClientMockResponse(method, url, json=body)
 
     def requested(self, fragment: str) -> list[str]:
         """List the URLs called that contain a fragment."""

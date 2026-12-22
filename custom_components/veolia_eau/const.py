@@ -6,7 +6,7 @@ from homeassistant.const import Platform
 
 DOMAIN: Final = "veolia_eau"
 
-PLATFORMS: Final[list[Platform]] = []
+PLATFORMS: Final = [Platform.SENSOR]
 
 CONF_CONTRACT: Final = "contract"
 CONF_PORTAL: Final = "portal"

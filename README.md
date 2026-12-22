@@ -12,11 +12,57 @@ Home Assistant integration (HACS) that collects the water consumption published
 by Veolia in France (`eau.veolia.fr` and related portals), dated on the day the
 water was used and ready for the Energy dashboard.
 
-> 🚧 **Not usable yet.** An account can be added, but there is no sensor nor
-> statistic so far. See [FEATURE.md](FEATURE.md) for the scope and the
-> plan.
+> 🚧 **In development**, no release yet. See [FEATURE.md](FEATURE.md) for the
+> scope and the plan.
 
 Not affiliated with or endorsed by Veolia.
+
+## Setup
+
+Requires Home Assistant 2026.9 or later. In **Settings → Devices & services →
+Add integration → Veolia Eau**, enter your postal code, your commune and your
+Veolia credentials. Veolia may send a verification code by e-mail or SMS: the
+integration asks for it when needed.
+
+Every day Veolia has published is imported at once, on its own date. Days left
+out by Veolia are deduced from the meter index.
+
+### Energy dashboard
+
+**Settings → Dashboards → Energy → Water consumption → Add water source**, then
+pick the statistic **Veolia Eau** followed by your contract number. Pick the
+statistic, not a sensor: Veolia publishes one to several days late, so a sensor
+would count the water on the wrong day.
+
+### Sensors
+
+| Sensor | Shows |
+|---|---|
+| Meter index | Last index read on the meter |
+| Last daily consumption | Last published day, with its date |
+| Monthly / yearly consumption | Total of the month / year of that day |
+| Last reading | Date of the last published day |
+| Continuous flow | Water that flowed without interruption, a likely leak |
+
+### Action
+
+`veolia_eau.import_history` reads the whole history again, for instance after
+restoring a database.
+
+### Example: leak alert
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.veolia_eau_XXXXXXX_continuous_flow
+    above: 0
+actions:
+  - action: notify.notify
+    data:
+      message: >
+        Possible water leak: {{ trigger.to_state.state }} L on
+        {{ trigger.to_state.attributes.date }}.
+```
 
 ## Development
 

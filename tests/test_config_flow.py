@@ -27,6 +27,7 @@ LIST = [
 def communes(veolia, aioclient_mock):
     """Answer the commune lookup."""
     aioclient_mock.get(COMMUNES, json=LIST)
+    veolia.publish()
 
 
 async def _send(hass: HomeAssistant, result, **user_input):

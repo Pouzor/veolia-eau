@@ -80,5 +80,39 @@
     "update_failed": {
       "message": "Cannot read the Veolia data: {error}"
     }
+  },
+  "entity": {
+    "sensor": {
+      "continuous_flow": {
+        "name": "Continuous flow"
+      },
+      "daily": {
+        "name": "Last daily consumption"
+      },
+      "index": {
+        "name": "Meter index"
+      },
+      "last_reading": {
+        "name": "Last reading"
+      },
+      "monthly": {
+        "name": "Monthly consumption"
+      },
+      "yearly": {
+        "name": "Yearly consumption"
+      }
+    }
+  },
+  "services": {
+    "import_history": {
+      "name": "Import history",
+      "description": "Reads every day Veolia publishes again and rewrites the consumption statistic.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Contract",
+          "description": "Only needed with several contracts."
+        }
+      }
+    }
   }
 }

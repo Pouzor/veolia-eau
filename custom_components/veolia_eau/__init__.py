@@ -1,73 +1,28 @@
 """The Veolia Eau integration."""
 
-from dataclasses import dataclass
-
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
 
-from .api import (
-    PORTALS,
-    Authenticator,
-    Contract,
-    VeoliaAuthError,
-    VeoliaClient,
-    VeoliaError,
-)
-from .const import (
-    CONF_CONTRACT,
-    CONF_PORTAL,
-    CONF_REFRESH_TOKEN,
-    DOMAIN,
-    PLATFORMS,
-)
+from .const import DOMAIN, PLATFORMS
+from .coordinator import VeoliaEauConfigEntry, VeoliaEauCoordinator
+from .services import async_setup_services
+from .store import ReadingStore
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-@dataclass(frozen=True, slots=True)
-class VeoliaEauData:
-    """What a loaded entry works with."""
-
-    client: VeoliaClient
-    contract: Contract
-
-
-type VeoliaEauConfigEntry = ConfigEntry[VeoliaEauData]
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register the actions, available even when no entry is loaded."""
+    async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: VeoliaEauConfigEntry) -> bool:
     """Set up Veolia Eau from a config entry."""
-    session = async_get_clientsession(hass)
-    portal = PORTALS[entry.data[CONF_PORTAL]]
-    auth = Authenticator(
-        session,
-        portal,
-        entry.data[CONF_USERNAME],
-        entry.data[CONF_PASSWORD],
-        entry.data[CONF_REFRESH_TOKEN],
-    )
-    client = VeoliaClient(session, portal, auth)
-    try:
-        contract = await client.contract(entry.data[CONF_CONTRACT])
-    except VeoliaAuthError as err:
-        raise ConfigEntryAuthFailed(
-            translation_domain=DOMAIN, translation_key="auth_failed"
-        ) from err
-    except VeoliaError as err:
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN,
-            translation_key="update_failed",
-            translation_placeholders={"error": str(err)},
-        ) from err
-
-    if auth.refresh_token != entry.data[CONF_REFRESH_TOKEN]:
-        # Without it, the next restart would sign in with the password again
-        # and could be asked for a code.
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_REFRESH_TOKEN: auth.refresh_token}
-        )
-    entry.runtime_data = VeoliaEauData(client, contract)
+    coordinator = VeoliaEauCoordinator(hass, entry)
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -75,3 +30,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: VeoliaEauConfigEntry) ->
 async def async_unload_entry(hass: HomeAssistant, entry: VeoliaEauConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: VeoliaEauConfigEntry) -> None:
+    """Delete the stored readings; the statistic stays, it is the user's history."""
+    await ReadingStore(hass, entry.entry_id).remove()

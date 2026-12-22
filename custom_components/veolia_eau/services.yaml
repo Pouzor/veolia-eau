@@ -1,0 +1,6 @@
+import_history:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: veolia_eau
