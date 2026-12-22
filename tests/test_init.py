@@ -4,23 +4,24 @@ import pytest
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant
 
-from tests.fake_veolia import CONTRACT_ID, START, cognito_error
-from tests.helpers import make_entry
+from tests.fake_veolia import CONTRACT_ID, START, cognito_error, daily_record
+from tests.helpers import make_entry, setup_entry
 
 
-async def _setup(hass: HomeAssistant, entry) -> None:
-    entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+@pytest.fixture(autouse=True)
+def published(veolia):
+    """Publish nothing: these tests are about the entry."""
+    veolia.publish()
 
 
 async def test_setup_and_unload(hass: HomeAssistant, veolia):
     """An entry loads its contract, then unloads cleanly."""
     entry = make_entry()
-    await _setup(hass, entry)
+    await setup_entry(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.contract.id == CONTRACT_ID
     assert entry.runtime_data.contract.start == START
+    assert entry.runtime_data.data.last_day is None
     assert veolia.sign_ins == ["REFRESH_TOKEN_AUTH"]
     assert entry.data["refresh_token"] == "stored-refresh"
 
@@ -32,7 +33,7 @@ async def test_new_refresh_token_is_stored(hass: HomeAssistant, veolia):
     """The next restart must not need the password."""
     veolia.refresh_error = cognito_error("NotAuthorizedException")
     entry = make_entry()
-    await _setup(hass, entry)
+    await setup_entry(hass, entry)
     assert entry.data["refresh_token"] == "secret-refresh"
 
 
@@ -44,7 +45,7 @@ async def test_refused_sign_in_asks_to_sign_in_again(
     veolia.refresh_error = cognito_error("NotAuthorizedException")
     veolia.challenge = challenge
     entry = make_entry(**({} if challenge else {"password": "old"}))
-    await _setup(hass, entry)
+    await setup_entry(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_ERROR
     assert [
         flow["context"]["source"] for flow in hass.config_entries.flow.async_progress()
@@ -56,6 +57,19 @@ async def test_unavailable_portal_is_retried(hass: HomeAssistant, veolia, no_wai
     veolia.rejection = 503
     veolia.reject_all_tokens = True
     entry = make_entry()
-    await _setup(hass, entry)
+    await setup_entry(hass, entry)
     assert entry.state is ConfigEntryState.SETUP_RETRY
     assert not hass.config_entries.flow.async_progress()
+
+
+async def test_removing_an_entry_deletes_its_readings(
+    hass: HomeAssistant, veolia, hass_storage
+):
+    """Nothing is left behind on the disk."""
+    veolia.publish(daily_record(START, 100, 1.0))
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert f"veolia_eau.{entry.entry_id}" in hass_storage
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert f"veolia_eau.{entry.entry_id}" not in hass_storage

@@ -80,5 +80,39 @@
     "update_failed": {
       "message": "Impossible de lire les données Veolia : {error}"
     }
+  },
+  "entity": {
+    "sensor": {
+      "continuous_flow": {
+        "name": "Écoulement continu"
+      },
+      "daily": {
+        "name": "Dernière conso journalière"
+      },
+      "index": {
+        "name": "Index compteur"
+      },
+      "last_reading": {
+        "name": "Dernier relevé"
+      },
+      "monthly": {
+        "name": "Conso mensuelle"
+      },
+      "yearly": {
+        "name": "Conso annuelle"
+      }
+    }
+  },
+  "services": {
+    "import_history": {
+      "name": "Importer l'historique",
+      "description": "Relit tous les jours publiés par Veolia et réécrit la statistique de consommation.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Contrat",
+          "description": "Utile seulement avec plusieurs contrats."
+        }
+      }
+    }
   }
 }

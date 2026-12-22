@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "sensor": {
+      "continuous_flow": { "default": "mdi:water-alert" },
+      "daily": { "default": "mdi:water" },
+      "index": { "default": "mdi:counter" },
+      "last_reading": { "default": "mdi:calendar-check" },
+      "monthly": { "default": "mdi:calendar-month" },
+      "yearly": { "default": "mdi:calendar-range" }
+    }
+  },
+  "services": {
+    "import_history": { "service": "mdi:database-import" }
+  }
+}

@@ -10,10 +10,67 @@ during the missing ones.
 """
 
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
 from datetime import date, timedelta
 from itertools import pairwise
 
 from .api import DailyReading
+
+
+@dataclass(frozen=True, slots=True)
+class Consumption:
+    """Completed days of a contract, in order, and what sensors show of them."""
+
+    days: tuple[DailyReading, ...]
+
+    @property
+    def last_day(self) -> DailyReading | None:
+        """The last day with a known consumption."""
+        return next((d for d in reversed(self.days) if d.litres is not None), None)
+
+    @property
+    def last_measured(self) -> DailyReading | None:
+        """The last day really read on the meter."""
+        return next(
+            (
+                day
+                for day in reversed(self.days)
+                if day.index_m3 is not None
+                and day.litres is not None
+                and not day.estimated
+            ),
+            None,
+        )
+
+    def month_m3(self) -> float | None:
+        """Total of the month of the last known day."""
+        if (last := self.last_day) is None:
+            return None
+        return self._total(last.day.replace(day=1))
+
+    def year_m3(self) -> float | None:
+        """Total of the year of the last known day."""
+        if (last := self.last_day) is None:
+            return None
+        return self._total(last.day.replace(month=1, day=1))
+
+    def _total(self, since: date) -> float:
+        return sum(day.litres or 0 for day in self.days if day.day >= since) / 1000
+
+
+def merge_readings(
+    known: Iterable[DailyReading], new: Iterable[DailyReading]
+) -> list[DailyReading]:
+    """Update the known readings, in order.
+
+    A day missing from the new readings, or present without a consumption, never
+    removes a known one: responses have holes that move.
+    """
+    days = {reading.day: reading for reading in known}
+    for reading in new:
+        if reading.litres is not None or reading.day not in days:
+            days[reading.day] = reading
+    return [days[day] for day in sorted(days)]
 
 
 def complete_days(readings: Iterable[DailyReading]) -> list[DailyReading]:

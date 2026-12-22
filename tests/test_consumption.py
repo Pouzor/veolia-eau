@@ -5,7 +5,11 @@ from datetime import date, timedelta
 import pytest
 
 from custom_components.veolia_eau.api import DailyReading
-from custom_components.veolia_eau.consumption import complete_days
+from custom_components.veolia_eau.consumption import (
+    Consumption,
+    complete_days,
+    merge_readings,
+)
 
 FIRST = date(2026, 6, 29)
 USAGE = [300, 410, 520, 250, 330, 120]
@@ -80,3 +84,32 @@ def test_hole_at_the_end_stays_open():
     """Nothing is invented past the last measured day."""
     assert complete_days(_published(5)) == _published(5)
     assert complete_days([]) == []
+
+
+def test_merge_never_loses_a_day():
+    """A hole or an empty day in a response keeps what is known."""
+    known = _published(2)
+    empty = DailyReading(known[0].day, None, None, estimated=False)
+    merged = merge_readings(known, [empty, *_published(0, 3)])
+    assert merged == _published()
+
+
+def test_merge_takes_corrections():
+    """An estimate is replaced once the meter is read."""
+    days = _published()
+    estimate = DailyReading(days[1].day, 999, 10.3, estimated=True)
+    assert merge_readings([days[0], estimate], days[1:]) == days
+
+
+def test_totals_follow_the_last_known_day():
+    """On the 1st, the month shown is still the previous one."""
+    days = [
+        DailyReading(date(2025, 12, 31), 1000, 1.0, estimated=False),
+        DailyReading(date(2026, 1, 31), 200, 2.0, estimated=False),
+        DailyReading(date(2026, 2, 1), 300, 2.2, estimated=True),
+        DailyReading(date(2026, 2, 2), None, None, estimated=False),
+    ]
+    consumption = Consumption(tuple(days))
+    assert consumption.last_day == days[2]
+    assert consumption.last_measured == days[1]
+    assert (consumption.month_m3(), consumption.year_m3()) == (0.3, 0.5)

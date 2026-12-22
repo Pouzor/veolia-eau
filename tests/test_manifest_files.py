@@ -4,6 +4,8 @@ import json
 import tomllib
 from pathlib import Path
 
+from custom_components.veolia_eau.sensor import SENSORS
+
 REPO = Path(__file__).parent.parent
 ROOT = REPO / "custom_components" / "veolia_eau"
 
@@ -35,3 +37,10 @@ def test_translations_have_the_same_keys():
     """French and English stay in step."""
     en, fr = (_json(ROOT / "translations" / f"{lang}.json") for lang in ("en", "fr"))
     assert _keys(en) == _keys(fr)
+
+
+def test_every_sensor_has_an_icon_and_a_name():
+    """Icons and translations follow the sensors."""
+    keys = {description.key for description in SENSORS}
+    assert set(_json(ROOT / "icons.json")["entity"]["sensor"]) == keys
+    assert set(_json(ROOT / "translations/en.json")["entity"]["sensor"]) == keys

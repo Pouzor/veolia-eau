@@ -65,7 +65,11 @@ evenly: the days are approximate, the total is right. Deduced days are marked
 as estimated.
 
 Monthly and yearly values are computed from the completed days, not read from
-Veolia. The monthly endpoint remains for accounts without daily data.
+Veolia.
+
+Every reading received is kept in Home Assistant's storage and merged with the
+new ones, so a day that a later response leaves out, or that Veolia no longer
+publishes, still counts.
 
 ### Entities
 
@@ -75,10 +79,10 @@ One device per contract.
 |---|---|---|
 | Meter index | m³ | attribute: reading date |
 | Last daily consumption | L | attributes: date, measured / estimated |
-| Monthly consumption | m³ | current month |
-| Yearly consumption | m³ | current year |
+| Monthly consumption | m³ | month of the last published day, given as an attribute |
+| Yearly consumption | m³ | year of the last published day, given as an attribute |
 | Last reading | date | |
-| Continuous flow | L | last published day, 0 when Veolia reports none; meant for leak automations |
+| Continuous flow | L | last measured day, 0 when Veolia reports none; meant for leak automations |
 
 They have no `state_class`: Veolia publishes one to several days late, so
 statistics built from their states would be on the wrong day.
@@ -117,10 +121,12 @@ custom_components/veolia_eau/
     client.py       # contracts and consumption endpoints
     models.py       # typed records parsed from the responses
   consumption.py    # pure: deduce the missing days from the index
-  statistics.py     # pure computation of rows + recorder import
+  store.py          # every reading received, kept across restarts
+  statistics.py     # rows of the external statistic + recorder import
   coordinator.py    # refresh every 6 h, error mapping
+  services.py       # import_history action
   config_flow.py    # commune → credentials → code → contract; reauth, reconfigure
-  entity.py  sensor.py  diagnostics.py
+  sensor.py  diagnostics.py
 ```
 
 Raw JSON never leaves `api/`: the rest of the code handles typed models.
@@ -143,7 +149,7 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
 - [x] **Phase 2 — Setup.** Commune, credentials, code, contract, reauth,
   reconfigure; problems 7 and 11. *Done when an account can be added in the dev
   instance, with and without a code.*
-- [ ] **Phase 3 — Data.** Coordinator, sensors, statistics, history import; problems 1 to 6 and
+- [x] **Phase 3 — Data.** Coordinator, sensors, statistics, history import; problems 1 to 6 and
   8. *Done when the Energy dashboard matches the Veolia site day by day, after
   several refreshes and a restart.*
 - [ ] **Phase 4 — Finish.** Diagnostics (redacted), icons, translations, README
@@ -153,4 +159,5 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
 - [ ] **Phase 6 — HACS default.** Pull request to `hacs/default`.
 
 Later, if useful: cost statistic from a price per m³ (the Energy dashboard does
-not compute a cost for external statistics), more portals.
+not compute a cost for external statistics), more portals, contracts that only
+have monthly data.
