@@ -29,6 +29,10 @@ uv venv -p 3.14 .venv && uv pip install -p .venv/bin/python -r requirements_test
 ./scripts/dev-ha.sh          # throwaway HA in Docker on http://localhost:8126
 ```
 
+`.venv/bin/python -m scripts.record_api` reads a real account and writes the
+shape of the responses to `recordings/` (ignored by git), with personal data
+masked. Credentials are asked for and never stored.
+
 ## Credits
 
 Based on [homeassistant_veolia](https://github.com/Jezza34000/homeassistant_veolia)

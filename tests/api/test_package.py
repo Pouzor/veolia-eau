@@ -1,4 +1,4 @@
-"""Veolia client."""
+"""Package layout and static data."""
 
 import re
 from pathlib import Path
@@ -24,7 +24,7 @@ def test_portal_is_well_formed(hostname: str):
 
 def test_challenge_is_an_auth_error_carrying_its_session():
     """The config flow needs the session to send the code back."""
-    error = api.VeoliaChallengeError("SMS_MFA", "session-token")
+    error = api.VeoliaChallengeError("SMS_MFA", "session-token", "user")
     assert isinstance(error, api.VeoliaAuthError)
     assert (error.name, error.session) == ("SMS_MFA", "session-token")
     assert "session-token" not in str(error)
