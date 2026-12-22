@@ -5,15 +5,13 @@
 # Veolia Eau
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Release](https://img.shields.io/github/v/release/Pouzor/veolia-eau)](https://github.com/Pouzor/veolia-eau/releases)
 [![Quality](https://github.com/Pouzor/veolia-eau/actions/workflows/quality.yml/badge.svg)](https://github.com/Pouzor/veolia-eau/actions/workflows/quality.yml)
 [![Validate](https://github.com/Pouzor/veolia-eau/actions/workflows/validate.yml/badge.svg)](https://github.com/Pouzor/veolia-eau/actions/workflows/validate.yml)
 
 Home Assistant integration (HACS) that collects the water consumption published
 by Veolia in France (`eau.veolia.fr` and related portals), dated on the day the
 water was used and ready for the Energy dashboard.
-
-> 🚧 **In development**, no release yet. See [FEATURE.md](FEATURE.md) for the
-> scope and the plan.
 
 Not affiliated with or endorsed by Veolia.
 
