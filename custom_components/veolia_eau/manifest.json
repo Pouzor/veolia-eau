@@ -1,0 +1,13 @@
+{
+  "domain": "veolia_eau",
+  "name": "Veolia Eau",
+  "codeowners": ["@Pouzor"],
+  "config_flow": true,
+  "dependencies": ["recorder"],
+  "documentation": "https://github.com/Pouzor/veolia-eau",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Pouzor/veolia-eau/issues",
+  "requirements": [],
+  "version": "0.0.1"
+}

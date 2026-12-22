@@ -1,0 +1,8 @@
+mypy
+pytest-cov
+# Brings the matching Home Assistant release. When bumping it, copy the
+# habluetooth version from that release's package_constraints.txt: pip would
+# otherwise pick a newer one that breaks the shared test fixtures.
+pytest-homeassistant-custom-component==0.13.375
+habluetooth==7.1.2
+ruff

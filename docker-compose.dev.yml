@@ -1,0 +1,17 @@
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: veolia-eau-ha-dev
+    restart: unless-stopped
+    # 8126 by default so this can run next to other HA dev containers.
+    # Bound to localhost: this throwaway instance is not meant for the LAN.
+    ports:
+      - "127.0.0.1:${HA_PORT:-8126}:8123"
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      # HA persists its database, registry and HACS install under here.
+      # Survives container restarts so onboarding is not lost.
+      - ./dev-config:/config
+      # Live-mount the integration: restart HA to reload Python changes.
+      - ./custom_components/veolia_eau:/config/custom_components/veolia_eau:ro

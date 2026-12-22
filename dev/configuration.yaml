@@ -1,0 +1,6 @@
+# Seed for dev-config/configuration.yaml — copied once by scripts/dev-ha.sh.
+default_config:
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml

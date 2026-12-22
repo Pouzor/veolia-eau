@@ -1,0 +1,35 @@
+[project]
+name = "veolia-eau"
+version = "0.0.1"
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["custom_components/veolia_eau"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 95
+
+[tool.mypy]
+files = ["custom_components/veolia_eau"]
+python_version = "3.14"
+strict = true
+explicit_package_bases = true
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = [
+  "ANN", "ASYNC", "B", "C4", "C90", "D", "DTZ", "E", "F", "G", "I", "LOG",
+  "PL", "PT", "RET", "RUF", "S", "SIM", "T20", "TRY", "UP", "W",
+]
+ignore = ["D203", "D213", "TRY003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN", "PLR2004", "S101", "S105", "S106"]
