@@ -1,5 +1,10 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Veolia Eau"
+      }
+    },
     "abort": {
       "not_implemented": "This version is a development skeleton: signing in to Veolia is not available yet."
     }

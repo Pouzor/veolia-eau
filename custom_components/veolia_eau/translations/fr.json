@@ -1,5 +1,10 @@
 {
   "config": {
+    "step": {
+      "user": {
+        "title": "Veolia Eau"
+      }
+    },
     "abort": {
       "not_implemented": "Cette version est un squelette de développement : la connexion à Veolia n'est pas encore disponible."
     }
