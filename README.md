@@ -17,6 +17,20 @@ water was used and ready for the Energy dashboard.
 
 Not affiliated with or endorsed by Veolia.
 
+## Screenshots
+
+Made with a fictional account.
+
+![Water consumption by day in the Energy dashboard](https://raw.githubusercontent.com/Pouzor/veolia-eau/main/docs/screenshots/energy.png)
+
+![Sensors of a contract](https://raw.githubusercontent.com/Pouzor/veolia-eau/main/docs/screenshots/device.png)
+
+## Installation
+
+1. In HACS, open **⋮ → Custom repositories** and add
+   `https://github.com/Pouzor/veolia-eau` with the type **Integration**.
+2. Download **Veolia Eau**, then restart Home Assistant.
+
 ## Setup
 
 Requires Home Assistant 2026.9 or later. In **Settings → Devices & services →
@@ -33,6 +47,9 @@ out by Veolia are deduced from the meter index.
 pick the statistic **Veolia Eau** followed by your contract number. Pick the
 statistic, not a sensor: Veolia publishes one to several days late, so a sensor
 would count the water on the wrong day.
+
+The view opens on today, which is always empty for the same reason: choose the
+week or the month.
 
 ### Sensors
 
@@ -63,6 +80,12 @@ actions:
         Possible water leak: {{ trigger.to_state.state }} L on
         {{ trigger.to_state.attributes.date }}.
 ```
+
+## Reporting a problem
+
+Attach the diagnostics: **Settings → Devices & services → Veolia Eau → ⋮ →
+Download diagnostics**. They hold no name, address, contract number nor
+credentials, but they do show your water use over the last 31 days.
 
 ## Development
 

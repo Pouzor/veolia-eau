@@ -152,7 +152,7 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
 - [x] **Phase 3 — Data.** Coordinator, sensors, statistics, history import; problems 1 to 6 and
   8. *Done when the Energy dashboard matches the Veolia site day by day, after
   several refreshes and a restart.*
-- [ ] **Phase 4 — Finish.** Diagnostics (redacted), icons, translations, README
+- [x] **Phase 4 — Finish.** Diagnostics (redacted), icons, translations, README
   with screenshots and automation examples replacing the removed alerts.
 - [ ] **Phase 5 — Release.** Run for a week next to the original integration,
   compare, then `v0.1.0` as a HACS custom repository.
