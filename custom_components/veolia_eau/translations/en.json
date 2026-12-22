@@ -100,6 +100,9 @@
       },
       "yearly": {
         "name": "Yearly consumption"
+      },
+      "price": {
+        "name": "Price of water"
       }
     }
   },
@@ -113,6 +116,27 @@
           "description": "Only needed with several contracts."
         }
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Price of water",
+        "description": "Used to compute the cost. Leave the price empty to follow the one Veolia publishes for your commune (currently {tariff}). Compare it with your bill: sewerage may not be included.",
+        "data": {
+          "price": "Price per m³",
+          "whole_history": "Also apply to the past days"
+        },
+        "data_description": {
+          "whole_history": "Otherwise the price applies from today on."
+        }
+      }
+    },
+    "error": {
+      "no_tariff": "Veolia publishes no price for this commune: enter yours"
+    },
+    "abort": {
+      "not_loaded": "The integration is not running: fix that first"
     }
   }
 }

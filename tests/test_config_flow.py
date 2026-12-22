@@ -12,7 +12,12 @@ from tests.helpers import make_entry
 CREDENTIALS = {"username": USERNAME, "password": PASSWORD}
 COMMUNES = "https://prd-ael-sirius-refcommunes.istefr.fr/communes-nationales?q=75001"
 LIST = [
-    {"libelle": "ICI", "type_commune": "NON_REDIRIGE"},
+    {
+        "libelle": "ICI",
+        "type_commune": "NON_REDIRIGE",
+        "numero_commune": 42,
+        "numero_quartier": 1,
+    },
     {
         "libelle": "AILLEURS",
         "type_commune": "REDIRIGE",
@@ -28,6 +33,7 @@ def communes(veolia, aioclient_mock):
     """Answer the commune lookup."""
     aioclient_mock.get(COMMUNES, json=LIST)
     veolia.publish()
+    veolia.tariff("42/1", 4.0)
 
 
 async def _send(hass: HomeAssistant, result, **user_input):
@@ -58,6 +64,7 @@ async def test_setup(hass: HomeAssistant):
     assert result["result"].unique_id == CONTRACT_ID
     assert result["data"] == {
         "portal": "eau.veolia.fr",
+        "commune": "42/1",
         "contract": CONTRACT_ID,
         "username": USERNAME,
         "password": PASSWORD,

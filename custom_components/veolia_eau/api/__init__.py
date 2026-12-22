@@ -5,7 +5,7 @@ This package never imports Home Assistant, so it can be tested on its own.
 
 from .auth import Authenticator
 from .client import VeoliaClient
-from .communes import Commune, Coverage, find_communes
+from .communes import Commune, Coverage, Tariff, find_communes, find_tariff
 from .exceptions import (
     VeoliaAuthError,
     VeoliaChallengeError,
@@ -28,6 +28,7 @@ __all__ = [
     "DailyReading",
     "MonthlyTotal",
     "Portal",
+    "Tariff",
     "VeoliaAuthError",
     "VeoliaChallengeError",
     "VeoliaClient",
@@ -36,4 +37,5 @@ __all__ = [
     "VeoliaError",
     "VeoliaResponseError",
     "find_communes",
+    "find_tariff",
 ]

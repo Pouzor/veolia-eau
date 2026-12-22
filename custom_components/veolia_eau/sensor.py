@@ -99,6 +99,18 @@ SENSORS: Final = (
         value=lambda data: data.last_day.day if data.last_day else None,
     ),
     VeoliaEauSensorDescription(
+        key="price",
+        translation_key="price",
+        native_unit_of_measurement=f"EUR/{UnitOfVolume.CUBIC_METERS}",
+        suggested_display_precision=2,
+        value=lambda data: data.price_m3,
+        attributes=lambda data: (
+            {}
+            if data.subscription is None
+            else {"subscription_per_semester": data.subscription}
+        ),
+    ),
+    VeoliaEauSensorDescription(
         key="continuous_flow",
         translation_key="continuous_flow",
         device_class=SensorDeviceClass.WATER,

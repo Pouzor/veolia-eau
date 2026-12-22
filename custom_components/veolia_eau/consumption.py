@@ -22,6 +22,8 @@ class Consumption:
     """Completed days of a contract, in order, and what sensors show of them."""
 
     days: tuple[DailyReading, ...]
+    price_m3: float | None = None
+    subscription: float | None = None
 
     @property
     def last_day(self) -> DailyReading | None:

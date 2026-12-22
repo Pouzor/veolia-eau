@@ -16,6 +16,7 @@ from custom_components.veolia_eau.api import PORTALS, Authenticator, VeoliaClien
 
 COGNITO = "https://cognito-idp.eu-west-3.amazonaws.com"
 BACKEND = "https://prd-ael-sirius-backend.istefr.fr"
+COMMUNES = "https://prd-ael-sirius-refcommunes.istefr.fr"
 PORTAL = PORTALS["eau.veolia.fr"]
 
 USERNAME = "someone@example.com"
@@ -56,6 +57,7 @@ class FakeVeolia:
         self.sign_ins: list[str] = []
         self.valid_tokens: set[str] = set()
         self.reject_all_tokens = False
+        self.tariff_status = HTTPStatus.OK
         self.rejection = HTTPStatus.UNAUTHORIZED
 
         mocker.post(COGNITO, side_effect=self._cognito)
@@ -131,6 +133,26 @@ class FakeVeolia:
         month = f"{url.query['annee']}-{int(url.query['mois']):02}"
         body = [r for r in self.published if r["date_releve"].startswith(month)]
         return AiohttpClientMockResponse(method, url, json=body)
+
+    def tariff(self, commune: str, price: float | None) -> None:
+        """Publish the price of a commune. Call again to change it."""
+        if not hasattr(self, "price"):
+            number, district = commune.split("/")
+            url = f"{COMMUNES}/communes/{number}/quartiers/{district}"
+            self.mocker.get(url, side_effect=self._tariff)
+        self.price = price
+
+    async def _tariff(self, method, url, _data) -> AiohttpClientMockResponse:
+        if self.price is None:
+            return AiohttpClientMockResponse(method, url, HTTPStatus.NOT_FOUND)
+        if self.tariff_status != HTTPStatus.OK:
+            return AiohttpClientMockResponse(method, url, self.tariff_status)
+        water = {
+            "activite": "EAU",
+            "statut": "EN_COURS",
+            "tarifs": {"un_m3": self.price, "abonnement_semestriel": 48.5},
+        }
+        return AiohttpClientMockResponse(method, url, json={"contrats": [water]})
 
     def requested(self, fragment: str) -> list[str]:
         """List the URLs called that contain a fragment."""

@@ -48,6 +48,9 @@ pick the statistic **Veolia Eau** followed by your contract number. Pick the
 statistic, not a sensor: Veolia publishes one to several days late, so a sensor
 would count the water on the wrong day.
 
+For the cost, choose **Use an entity tracking the total costs** and pick the
+statistic with the same name ending in **(€)**.
+
 The view opens on today, which is always empty for the same reason: choose the
 week or the month.
 
@@ -59,7 +62,16 @@ week or the month.
 | Last daily consumption | Last published day, with its date |
 | Monthly / yearly consumption | Total of the month / year of that day |
 | Last reading | Date of the last published day |
+| Price of water | Price per m³ used for the cost, with the subscription as an attribute |
 | Continuous flow | Water that flowed without interruption, a likely leak |
+
+### Cost
+
+The price is the one Veolia publishes for your commune, when there is one.
+Compare it with your bill, as sewerage may not be included. To use another
+price, open the integration and choose **Configure**: it applies from that day
+on, or to the whole history if you tick the box. The subscription is not part of
+the cost.
 
 ### Action
 

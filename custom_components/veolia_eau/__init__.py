@@ -7,7 +7,7 @@ from homeassistant.helpers.typing import ConfigType
 from .const import DOMAIN, PLATFORMS
 from .coordinator import VeoliaEauConfigEntry, VeoliaEauCoordinator
 from .services import async_setup_services
-from .store import ReadingStore
+from .store import HistoryStore
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -33,5 +33,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: VeoliaEauConfigEntry) -
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: VeoliaEauConfigEntry) -> None:
-    """Delete the stored readings; the statistic stays, it is the user's history."""
-    await ReadingStore(hass, entry.entry_id).remove()
+    """Delete the stored history; the statistics stay, they are the user's history."""
+    await HistoryStore(hass, entry.entry_id).remove()
