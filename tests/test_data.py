@@ -1,7 +1,6 @@
 """From the Veolia responses to the sensors and the Energy dashboard."""
 
 from datetime import date, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.components.recorder import get_instance
@@ -10,16 +9,14 @@ from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done,
 )
 
 from custom_components.veolia_eau.const import DOMAIN
 from tests.fake_veolia import CONTRACT_ID, cognito_error, daily_record
-from tests.helpers import make_entry, setup_entry
+from tests.helpers import PARIS, daily_statistics, make_entry, refresh, setup_entry
 
-PARIS = ZoneInfo("Europe/Paris")
 STATISTIC = f"veolia_eau:{CONTRACT_ID}_consumption"
 FIRST = date(2025, 5, 29)
 USAGE = [300, 410, 520, 250, 330, 120, 280]
@@ -43,42 +40,16 @@ async def paris(hass: HomeAssistant, freezer):
     freezer.move_to("2025-06-05T10:00:00+02:00")
 
 
-async def daily_statistics(hass: HomeAssistant) -> dict[date, float]:
-    """Read the statistic the way the Energy dashboard does."""
-    await async_wait_recording_done(hass)
-    rows = await get_instance(hass).async_add_executor_job(
-        statistics_during_period,
-        hass,
-        dt_util.utc_from_timestamp(0),
-        None,
-        {STATISTIC},
-        "day",
-        None,
-        {"change"},
-    )
-    return {
-        datetime.fromtimestamp(row["start"], PARIS).date(): row["change"]
-        for row in rows.get(STATISTIC, [])
-    }
-
-
 def expected(count: int = len(USAGE)) -> dict[date, float]:
     """Give the real consumption of each day."""
     return {FIRST + timedelta(days=n): USAGE[n] for n in range(count)}
-
-
-async def refresh(hass: HomeAssistant, freezer) -> None:
-    """Let the next scheduled refresh happen."""
-    freezer.tick(timedelta(hours=6, minutes=1))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_history_is_imported_at_setup(hass: HomeAssistant, veolia):
     """Every published day since the start of the contract, on its own date."""
     veolia.publish(*without())
     await setup_entry(hass, make_entry())
-    assert await daily_statistics(hass) == expected()
+    assert await daily_statistics(hass, STATISTIC) == expected()
     assert len(veolia.requested("journalieres")) == 2
 
 
@@ -108,11 +79,11 @@ async def test_new_days_arrive_without_a_reload(hass: HomeAssistant, veolia, fre
     """The original only imported at startup."""
     veolia.publish(*without(count=5))
     await setup_entry(hass, make_entry())
-    assert await daily_statistics(hass) == expected(5)
+    assert await daily_statistics(hass, STATISTIC) == expected(5)
 
     veolia.publish(*without())
     await refresh(hass, freezer)
-    assert await daily_statistics(hass) == expected()
+    assert await daily_statistics(hass, STATISTIC) == expected()
 
 
 async def test_alternating_responses_keep_the_totals(
@@ -121,11 +92,11 @@ async def test_alternating_responses_keep_the_totals(
     """Veolia drops the 1st or the 2nd of the month: no day is lost or negative."""
     veolia.publish(*without(4))
     await setup_entry(hass, make_entry())
-    assert await daily_statistics(hass) == expected()
+    assert await daily_statistics(hass, STATISTIC) == expected()
     for hidden in (3, 4, 3):
         veolia.publish(*without(hidden))
         await refresh(hass, freezer)
-        assert await daily_statistics(hass) == expected()
+        assert await daily_statistics(hass, STATISTIC) == expected()
 
 
 async def test_restart_with_less_history(hass: HomeAssistant, veolia):
@@ -138,7 +109,7 @@ async def test_restart_with_less_history(hass: HomeAssistant, veolia):
     veolia.publish(*without(0, 1, 2, 3))
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert await daily_statistics(hass) == expected()
+    assert await daily_statistics(hass, STATISTIC) == expected()
     assert entry.runtime_data.data.year_m3() == sum(USAGE) / 1000
 
 
@@ -161,10 +132,10 @@ async def test_import_history_action(hass: HomeAssistant, veolia):
     await setup_entry(hass, make_entry())
     await async_wait_recording_done(hass)
     get_instance(hass).async_clear_statistics([STATISTIC])
-    assert await daily_statistics(hass) == {}
+    assert await daily_statistics(hass, STATISTIC) == {}
 
     await hass.services.async_call(DOMAIN, "import_history", {}, blocking=True)
-    assert await daily_statistics(hass) == expected()
+    assert await daily_statistics(hass, STATISTIC) == expected()
 
 
 async def test_import_history_failures(hass: HomeAssistant, veolia, no_wait):
@@ -242,6 +213,6 @@ async def test_sensors_without_any_day(hass: HomeAssistant, veolia):
     veolia.publish()
     await setup_entry(hass, make_entry())
     states = hass.states.async_all("sensor")
-    assert len(states) == 6
+    assert len(states) == 7
     assert {state.state for state in states} == {"unknown"}
-    assert await daily_statistics(hass) == {}
+    assert await daily_statistics(hass, STATISTIC) == {}

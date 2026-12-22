@@ -82,6 +82,7 @@ One device per contract.
 | Monthly consumption | m³ | month of the last published day, given as an attribute |
 | Yearly consumption | m³ | year of the last published day, given as an attribute |
 | Last reading | date | |
+| Price of water | €/m³ | attribute: subscription per semester |
 | Continuous flow | L | last measured day, 0 when Veolia reports none; meant for leak automations |
 
 They have no `state_class`: Veolia publishes one to several days late, so
@@ -91,6 +92,24 @@ statistics built from their states would be on the wrong day.
 
 `veolia_eau:<contract>_consumption` — daily consumption, in litres, for the
 Energy dashboard and statistics cards.
+
+`veolia_eau:<contract>_cost` — cost of each day, in euros.
+
+### Cost
+
+Veolia publishes, for most communes, a price per m³ and a subscription. Its own
+website computes euros as `price × volume`, and so does the integration.
+
+- By default the price follows the one of the commune chosen at setup. The user
+  can enter another one in the options, as the published price may leave out a
+  part of the bill.
+- Each price is stored with the day it was first seen. A new price only applies
+  from that day on, unless the user asks to apply it to the whole history. The
+  first price applies to every earlier day: older ones are not published.
+- The subscription is only shown: spread over the days, it would distort the
+  cost of a litre.
+- Without any price there is no cost statistic. A failed price request never
+  blocks the consumption.
 
 ### History import
 
@@ -114,15 +133,16 @@ the user selects the statistic once, as explained in the README.
 custom_components/veolia_eau/
   api/              # Veolia client, never imports Home Assistant
     portals.py      # supported portals
-    communes.py     # postal code → portal
+    communes.py     # postal code → portal, commune → tariff
     exceptions.py   # one class per reaction in Home Assistant
     transport.py    # HTTP calls and retries, logs without secrets
     auth.py         # Cognito: password, verification code, refresh token
     client.py       # contracts and consumption endpoints
     models.py       # typed records parsed from the responses
   consumption.py    # pure: deduce the missing days from the index
-  store.py          # every reading received, kept across restarts
-  statistics.py     # rows of the external statistic + recorder import
+  cost.py           # pure: price in effect on each day
+  store.py          # every reading and price received, kept across restarts
+  statistics.py     # rows of the external statistics + recorder import
   coordinator.py    # refresh every 6 h, error mapping
   services.py       # import_history action
   config_flow.py    # commune → credentials → code → contract; reauth, reconfigure
@@ -154,10 +174,9 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
   several refreshes and a restart.*
 - [x] **Phase 4 — Finish.** Diagnostics (redacted), icons, translations, README
   with screenshots and automation examples replacing the removed alerts.
+- [x] **Phase 4b — Cost.** Price of the commune or of the user, cost statistic.
 - [ ] **Phase 5 — Release.** Run for a week next to the original integration,
   compare, then `v0.1.0` as a HACS custom repository.
 - [ ] **Phase 6 — HACS default.** Pull request to `hacs/default`.
 
-Later, if useful: cost statistic from a price per m³ (the Energy dashboard does
-not compute a cost for external statistics), more portals, contracts that only
-have monthly data.
+Later, if useful: more portals, contracts that only have monthly data.

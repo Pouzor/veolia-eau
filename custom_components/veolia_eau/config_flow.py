@@ -14,12 +14,19 @@ import probatio as vol
 from homeassistant.config_entries import (
     SOURCE_REAUTH,
     SOURCE_USER,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -42,13 +49,21 @@ from .api import (
     VeoliaError,
     find_communes,
 )
-from .const import CONF_CONTRACT, CONF_PORTAL, CONF_REFRESH_TOKEN, DOMAIN
+from .const import (
+    CONF_COMMUNE,
+    CONF_CONTRACT,
+    CONF_PORTAL,
+    CONF_PRICE,
+    CONF_REFRESH_TOKEN,
+    DOMAIN,
+)
+from .coordinator import VeoliaEauConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
 CONF_CODE: Final = "code"
-CONF_COMMUNE: Final = "commune"
 CONF_POSTAL_CODE: Final = "postal_code"
+CONF_WHOLE_HISTORY: Final = "whole_history"
 
 _CREDENTIALS_SCHEMA: Final = vol.Schema(
     {
@@ -70,6 +85,20 @@ _CODE_SCHEMA: Final = vol.Schema(
     }
 )
 _POSTAL_CODE_SCHEMA: Final = vol.Schema({vol.Required(CONF_POSTAL_CODE): str})
+_PRICE_SCHEMA: Final = vol.Schema(
+    {
+        vol.Optional(CONF_PRICE): NumberSelector(
+            NumberSelectorConfig(
+                min=0.01,
+                max=50,
+                step="any",
+                mode=NumberSelectorMode.BOX,
+                unit_of_measurement="€/m³",
+            )
+        ),
+        vol.Required(CONF_WHOLE_HISTORY, default=False): BooleanSelector(),
+    }
+)
 
 
 class VeoliaEauConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -80,6 +109,7 @@ class VeoliaEauConfigFlow(ConfigFlow, domain=DOMAIN):
     _auth: Authenticator
     _challenge: VeoliaChallengeError
     _portal: str
+    _commune_key: str | None
 
     def __init__(self) -> None:
         """Start with nothing known."""
@@ -87,6 +117,14 @@ class VeoliaEauConfigFlow(ConfigFlow, domain=DOMAIN):
         self._contracts: dict[str, ContractSummary] = {}
         self._credentials: dict[str, str] = {}
         self._credentials_step = "credentials"
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(
+        config_entry: VeoliaEauConfigEntry,
+    ) -> VeoliaEauOptionsFlow:
+        """Return the flow behind the Configure button."""
+        return VeoliaEauOptionsFlow()
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -128,6 +166,7 @@ class VeoliaEauConfigFlow(ConfigFlow, domain=DOMAIN):
             hostname = commune.portal or ""
             if commune.coverage is Coverage.SUPPORTED:
                 self._portal = hostname
+                self._commune_key = commune.key
                 return await self.async_step_credentials()
             errors["base"] = commune.coverage.value
         return self.async_show_form(
@@ -296,6 +335,7 @@ class VeoliaEauConfigFlow(ConfigFlow, domain=DOMAIN):
             title=_describe(contract),
             data={
                 CONF_PORTAL: self._portal,
+                CONF_COMMUNE: self._commune_key,
                 CONF_CONTRACT: contract.id,
                 **self._sign_in_data(),
             },
@@ -303,6 +343,43 @@ class VeoliaEauConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _sign_in_data(self) -> dict[str, str | None]:
         return {**self._credentials, CONF_REFRESH_TOKEN: self._auth.refresh_token}
+
+
+class VeoliaEauOptionsFlow(OptionsFlowWithReload):
+    """Choose the price of water."""
+
+    config_entry: VeoliaEauConfigEntry
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask for a price; an empty one follows the tariff of Veolia."""
+        if self.config_entry.state is not ConfigEntryState.LOADED:
+            return self.async_abort(reason="not_loaded")
+        coordinator = self.config_entry.runtime_data
+        tariff = coordinator.tariff
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            price = user_input.get(CONF_PRICE)
+            if price is None and tariff is None:
+                errors[CONF_PRICE] = "no_tariff"
+            else:
+                await coordinator.async_set_price(
+                    price, whole_history=user_input[CONF_WHOLE_HISTORY]
+                )
+                return self.async_create_entry(
+                    data={} if price is None else {CONF_PRICE: price}
+                )
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(
+                _PRICE_SCHEMA, user_input or self.config_entry.options
+            ),
+            errors=errors,
+            description_placeholders={
+                "tariff": f"{tariff.price_m3} €/m³" if tariff else "-"
+            },
+        )
 
 
 def _describe(contract: ContractSummary) -> str:

@@ -100,6 +100,9 @@
       },
       "yearly": {
         "name": "Conso annuelle"
+      },
+      "price": {
+        "name": "Prix de l'eau"
       }
     }
   },
@@ -113,6 +116,27 @@
           "description": "Utile seulement avec plusieurs contrats."
         }
       }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Prix de l'eau",
+        "description": "Sert à calculer le coût. Laissez le prix vide pour suivre celui que Veolia publie pour votre commune (actuellement {tariff}). Comparez-le à votre facture : l'assainissement n'est peut-être pas compris.",
+        "data": {
+          "price": "Prix au m³",
+          "whole_history": "Appliquer aussi aux jours passés"
+        },
+        "data_description": {
+          "whole_history": "Sinon, le prix s'applique à partir d'aujourd'hui."
+        }
+      }
+    },
+    "error": {
+      "no_tariff": "Veolia ne publie pas de prix pour cette commune : saisissez le vôtre"
+    },
+    "abort": {
+      "not_loaded": "L'intégration ne fonctionne pas : corrigez d'abord ce problème"
     }
   }
 }
