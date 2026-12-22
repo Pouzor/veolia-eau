@@ -31,7 +31,7 @@ def daily_record(day: date, litres: int | None, index: float | None) -> dict:
     """Build a record of the daily endpoint."""
     return {
         "date_releve": day.isoformat(),
-        "consommation": {"litre": litres, "m3": None},
+        "consommation": {"litre": litres},
         "index": {"m3": index},
         "fiabilite_index": "M",
     }

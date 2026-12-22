@@ -32,22 +32,27 @@ class Contract:
 
 @dataclass(frozen=True, slots=True)
 class DailyReading:
-    """One day: index at the start of the day, water used during the day."""
+    """One day: index at the start of the day, water used during the day.
+
+    ``continuous_litres`` is the part that flowed without interruption, which
+    usually means a leak. Veolia only publishes it when there is some.
+    """
 
     day: date
     litres: int | None
     index_m3: float | None
     estimated: bool
+    continuous_litres: int | None = None
 
     @classmethod
     def from_json(cls, record: Mapping[str, Any]) -> Self:
         """Read a record of the daily endpoint."""
-        litres = _number(record, "consommation", "litre")
         return cls(
             day=parse_date(record.get("date_releve"), "date_releve"),
-            litres=None if litres is None else round(litres),
+            litres=_litres(record, "consommation"),
             index_m3=_number(record, "index", "m3"),
             estimated=_is_estimated(record.get("fiabilite_index")),
+            continuous_litres=_litres(record, "ecoulement"),
         )
 
 
@@ -132,6 +137,11 @@ def _number(record: Mapping[str, Any], group: str, key: str) -> float | None:
         return float(value)
     except (TypeError, ValueError) as err:
         raise VeoliaResponseError(f"Unreadable number in {group}.{key}") from err
+
+
+def _litres(record: Mapping[str, Any], group: str) -> int | None:
+    value = _number(record, group, "litre")
+    return None if value is None else round(value)
 
 
 def _text(value: object) -> str | None:

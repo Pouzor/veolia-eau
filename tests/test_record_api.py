@@ -30,15 +30,15 @@ def test_mask_keeps_only_listed_values():
 
 
 def test_check_days():
-    """Gaps and broken sums are counted."""
+    """The summary tells whether the index explains the published days."""
 
     def day(number: int, litres: int | None, index: float) -> DailyReading:
         return DailyReading(date(2026, 7, number), litres, index, estimated=False)
 
-    days = [day(1, 100, 1.0), day(2, 50, 1.1), day(3, 9, 1.2), day(6, None, 1.3)]
-    assert check_days([*days, day(7, 1, 1.4)]) == {
-        "days": 5,
-        "missing": 2,
-        "consistent": 1,
-        "inconsistent": 1,
+    assert check_days([day(1, 100, 1.0), day(3, 50, 1.3), day(4, 10, 1.4)]) == {
+        "published": 3,
+        "deduced": 1,
+        "still_missing": 0,
+        "unexplained_litres": 50,
     }
+    assert check_days([])["still_missing"] == 0

@@ -93,6 +93,19 @@ async def test_unpublished_values_are_not_zero(client, veolia):
     ]
 
 
+async def test_continuous_flow(client, veolia):
+    """Veolia flags a possible leak on the day itself, only when there is one."""
+    leak = daily_record(date(2026, 7, 2), 300, 1.1) | {"ecoulement": {"litre": 48.0}}
+    veolia.consumption(
+        "journalieres",
+        [daily_record(date(2026, 7, 1), 100, 1.0), leak],
+        annee=2026,
+        mois=7,
+    )
+    days = await client.daily(CONTRACT, date(2026, 7, 1), date(2026, 7, 2))
+    assert [day.continuous_litres for day in days] == [None, 48]
+
+
 async def test_monthly_includes_the_year_the_contract_started(client, veolia):
     """The original skipped a year started before the contract."""
     veolia.consumption(

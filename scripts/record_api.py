@@ -14,7 +14,6 @@ import re
 from collections.abc import Mapping, Sequence
 from datetime import date, timedelta
 from getpass import getpass
-from itertools import pairwise
 from pathlib import Path
 from typing import Any, Final
 
@@ -32,6 +31,7 @@ from custom_components.veolia_eau.api import (
     VeoliaError,
     find_communes,
 )
+from custom_components.veolia_eau.consumption import complete_days
 
 OUTPUT: Final = Path(__file__).parent.parent / "recordings" / "api.json"
 HISTORY: Final = timedelta(days=365)
@@ -81,15 +81,21 @@ class RecordingClient(VeoliaClient):
 
 
 def check_days(days: Sequence[DailyReading]) -> dict[str, int]:
-    """Count the days that break index(D) + litres(D) = index(D + 1)."""
-    result = {"days": len(days), "missing": 0, "consistent": 0, "inconsistent": 0}
-    for today, tomorrow in pairwise(days):
-        gap = (tomorrow.day - today.day).days - 1
-        result["missing"] += gap
-        if gap or None in (today.index_m3, today.litres, tomorrow.index_m3):
-            continue
-        used = round(((tomorrow.index_m3 or 0) - (today.index_m3 or 0)) * 1000)
-        result["consistent" if used == today.litres else "inconsistent"] += 1
+    """Compare the published days with the meter index."""
+    complete = complete_days(days)
+    known = [day for day in complete if day.index_m3 is not None and not day.estimated]
+    result = {
+        "published": len(days),
+        "deduced": len(complete) - len(days),
+        "still_missing": 0,
+        "unexplained_litres": 0,
+    }
+    if known:
+        first, last = known[0], known[-1]
+        inside = [day for day in complete if first.day <= day.day < last.day]
+        metered = round(((last.index_m3 or 0) - (first.index_m3 or 0)) * 1000)
+        result["still_missing"] = (last.day - first.day).days - len(inside)
+        result["unexplained_litres"] = metered - sum(day.litres or 0 for day in inside)
     return result
 
 

@@ -30,7 +30,7 @@ notifications, leak alerts) belongs to Home Assistant automations.
 |---|---|---|
 | 1 | Statistics are imported only when the entity is added: the history freezes until the integration is reloaded | Import after every successful refresh |
 | 2 | Imported statistics share the ID of a sensor with a `state_class`, so the recorder also writes to them: totals restart from 0 and show **negative consumption** | External statistics (`veolia_eau:…`), written only by the integration |
-| 3 | Running totals are recomputed from 0 on each full fetch; when Veolia leaves a day out of one response, totals of two imports are mixed and a day is lost or negative | Totals continue from what is already stored; a day missing from a response never removes a stored day |
+| 3 | Running totals are recomputed from 0 on each full fetch; when Veolia leaves a day out of one response (see 3), totals of two imports are mixed and a day is lost or negative | Missing days are deduced from the index before any total is computed, so every response leads to the same totals |
 | 4 | Rows are placed at midnight UTC, i.e. 1 or 2 am in France | Start of the local day |
 | 5 | The daily sensor only looks for *today*, which Veolia never publishes: always `unknown` | Last published day, with its date |
 | 6 | The yearly total goes down when Veolia revises an estimate, which counts as negative consumption | No long-term statistics on that sensor |
@@ -42,10 +42,30 @@ notifications, leak alerts) belongs to Home Assistant automations.
 
 ## 3. Data model
 
-Observed on real data: for a record dated day *D*, the index is the reading at
-the **start** of *D* and the consumption is the water used **during** *D*:
-`index(D) + consumption(D) = index(D + 1)`. This identity is used to detect a
-missing day. To be confirmed with recorded API responses (phase 1).
+Confirmed on the responses of a real account:
+
+- For a **measured** day *D*, the index is the reading at the **start** of *D*
+  and the consumption is the water used **during** *D*:
+  `index(D) + consumption(D) = index(D + 1)`.
+- For an **estimated** day, the index is frozen at the last measured value. The
+  consumption of a run of estimated days adds up to the next measured index.
+- **Days are missing from the responses.** A meter can stop reporting for
+  weeks. Also, one of the first two days of each month is missing: the same
+  request returns the 1st without the 2nd or the 2nd without the 1st, and the
+  answer alternates within a day.
+- The monthly totals have the same holes, so they alternate too.
+- `ecoulement` appears on days with a continuous flow, a likely leak.
+
+### Missing days
+
+`consumption.py` compares the published days with the measured index on each
+side, and gives the difference to the missing days. One missing day gets its
+exact consumption. Over several days only the total is known, so it is spread
+evenly: the days are approximate, the total is right. Deduced days are marked
+as estimated.
+
+Monthly and yearly values are computed from the completed days, not read from
+Veolia. The monthly endpoint remains for accounts without daily data.
 
 ### Entities
 
@@ -58,6 +78,7 @@ One device per contract.
 | Monthly consumption | m³ | current month |
 | Yearly consumption | m³ | current year |
 | Last reading | date | |
+| Continuous flow | L | last published day, 0 when Veolia reports none; meant for leak automations |
 
 They have no `state_class`: Veolia publishes one to several days late, so
 statistics built from their states would be on the wrong day.
@@ -79,6 +100,7 @@ custom_components/veolia_eau/
     auth.py         # Cognito: password, verification code, refresh token
     client.py       # contracts and consumption endpoints
     models.py       # typed records parsed from the responses
+  consumption.py    # pure: deduce the missing days from the index
   statistics.py     # pure computation of rows + recorder import
   coordinator.py    # refresh every 6 h, error mapping
   config_flow.py    # commune → credentials → code → contract; reauth, reconfigure
@@ -99,7 +121,7 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
 ## 6. Plan
 
 - [x] **Phase 0 — Foundation.** Repository, CI, dev Home Assistant, skeleton.
-- [ ] **Phase 1 — Client.** `auth.py`, `client.py`, `models.py`; problems 7
+- [x] **Phase 1 — Client.** `auth.py`, `client.py`, `models.py`; problems 7
   (protocol), 8 (error classes), 9, 10. *Done when a script lists the real
   consumption of an account and anonymised fixtures are recorded.*
 - [ ] **Phase 2 — Setup.** Commune, credentials, code, contract, reauth,
