@@ -9,3 +9,4 @@ htmlcov/
 dev-config/
 
 .mypy_cache/
+recordings/

@@ -73,9 +73,11 @@ Energy dashboard and statistics cards.
 custom_components/veolia_eau/
   api/              # Veolia client, never imports Home Assistant
     portals.py      # supported portals
+    communes.py     # postal code → portal
     exceptions.py   # one class per reaction in Home Assistant
+    transport.py    # HTTP calls and retries, logs without secrets
     auth.py         # Cognito: password, verification code, refresh token
-    client.py       # HTTP, retries, endpoints
+    client.py       # contracts and consumption endpoints
     models.py       # typed records parsed from the responses
   statistics.py     # pure computation of rows + recorder import
   coordinator.py    # refresh every 6 h, error mapping
