@@ -67,6 +67,11 @@ class VeoliaEauCoordinator(DataUpdateCoordinator[Consumption]):
         self._readings: list[DailyReading] = []
         self._imported: list[StatisticData] = []
 
+    @property
+    def readings(self) -> tuple[DailyReading, ...]:
+        """Every reading received so far, holes included."""
+        return tuple(self._readings)
+
     async def async_import_history(self) -> None:
         """Read everything Veolia publishes again and rewrite the statistic."""
         await self._async_read(self.contract.start)
