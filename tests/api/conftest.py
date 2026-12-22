@@ -6,14 +6,7 @@ import aiohttp
 import pytest
 
 from custom_components.veolia_eau.api import Authenticator, VeoliaClient
-
-from .fake_veolia import PASSWORD, PORTAL, USERNAME, FakeVeolia, make_client
-
-
-@pytest.fixture
-def veolia(aioclient_mock) -> FakeVeolia:
-    """Fake backend."""
-    return FakeVeolia(aioclient_mock)
+from tests.fake_veolia import PASSWORD, PORTAL, USERNAME, make_client
 
 
 @pytest.fixture

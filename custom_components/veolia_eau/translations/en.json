@@ -2,11 +2,83 @@
   "config": {
     "step": {
       "user": {
-        "title": "Veolia Eau"
+        "title": "Your commune",
+        "description": "The postal code tells which Veolia portal manages your water.",
+        "data": {
+          "postal_code": "Postal code"
+        }
+      },
+      "commune": {
+        "title": "Your commune",
+        "data": {
+          "commune": "Commune"
+        }
+      },
+      "credentials": {
+        "title": "Veolia account",
+        "description": "The e-mail and password you use on the Veolia website.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Veolia again",
+        "description": "Veolia refused the saved sign-in, or asks for a verification code.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Veolia account",
+        "description": "Enter the new credentials of the same account.",
+        "data": {
+          "username": "E-mail",
+          "password": "Password"
+        }
+      },
+      "code": {
+        "title": "Verification code",
+        "description": "Veolia sent you a code, by e-mail or SMS. The e-mail may mention a suspicious activity: it is this sign-in. The code is valid for a few minutes.",
+        "data": {
+          "code": "Code"
+        }
+      },
+      "contract": {
+        "title": "Contract",
+        "description": "This account has several contracts. Add the integration again for the others.",
+        "data": {
+          "contract": "Contract"
+        }
       }
     },
+    "error": {
+      "invalid_postal_code": "A postal code has 5 digits",
+      "no_commune": "No commune found for this postal code",
+      "unknown_portal": "This commune uses a portal that is not supported yet ({portal})",
+      "not_served": "Veolia does not supply water in this commune",
+      "maintenance": "The portal of this commune is under maintenance, try again later",
+      "invalid_auth": "Wrong e-mail or password",
+      "invalid_code": "Wrong code",
+      "code_expired": "The code has expired: sign in again to receive a new one",
+      "cannot_connect": "Veolia is unavailable or blocks new attempts for now, try again later",
+      "unknown": "Unexpected answer from Veolia, see the logs"
+    },
     "abort": {
-      "not_implemented": "This version is a development skeleton: signing in to Veolia is not available yet."
+      "already_configured": "Every contract of this account is already configured",
+      "no_contract": "This account has no contract",
+      "wrong_account": "This account does not hold the configured contract",
+      "reauth_successful": "Signed in again",
+      "reconfigure_successful": "Credentials updated"
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Veolia refused the sign-in or asks for a verification code"
+    },
+    "update_failed": {
+      "message": "Cannot read the Veolia data: {error}"
     }
   }
 }
