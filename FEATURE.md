@@ -88,6 +88,22 @@ statistics built from their states would be on the wrong day.
 `veolia_eau:<contract>_consumption` — daily consumption, in litres, for the
 Energy dashboard and statistics cards.
 
+### History import
+
+- **At setup**, every day Veolia publishes since the start of the contract is
+  imported, each on its own date. The Energy dashboard then shows the past, not
+  only the days after the installation.
+- **At every refresh**, the days published or corrected since are added.
+- **On request**, the `veolia_eau.import_history` action reads everything again
+  and rewrites the series, for instance after restoring a database.
+
+Importing twice gives the same result: no duplicate, no jump in the totals. How
+far back it goes depends on Veolia, which has no daily data before a smart
+meter was installed.
+
+Home Assistant does not let an integration add itself to the Energy dashboard:
+the user selects the statistic once, as explained in the README.
+
 ## 4. Architecture
 
 ```
@@ -127,7 +143,7 @@ Raw JSON never leaves `api/`: the rest of the code handles typed models.
 - [ ] **Phase 2 — Setup.** Commune, credentials, code, contract, reauth,
   reconfigure; problems 7 and 11. *Done when an account can be added in the dev
   instance, with and without a code.*
-- [ ] **Phase 3 — Data.** Coordinator, sensors, statistics; problems 1 to 6 and
+- [ ] **Phase 3 — Data.** Coordinator, sensors, statistics, history import; problems 1 to 6 and
   8. *Done when the Energy dashboard matches the Veolia site day by day, after
   several refreshes and a restart.*
 - [ ] **Phase 4 — Finish.** Diagnostics (redacted), icons, translations, README
