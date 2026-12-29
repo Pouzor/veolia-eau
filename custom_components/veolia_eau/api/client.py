@@ -1,5 +1,6 @@
 """Read the contracts and the consumption of an account."""
 
+import re
 from collections.abc import Iterator, Mapping
 from datetime import date
 from http import HTTPStatus
@@ -19,10 +20,15 @@ from .models import (
     parse_records,
 )
 from .portals import Portal
-from .transport import request
+from .transport import Reply, request
 
 _REJECTED: Final = frozenset({HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN})
 _SUCCESS: Final = frozenset({HTTPStatus.OK, HTTPStatus.NO_CONTENT})
+
+_ACCOUNT_PATH: Final = "/espace-client"
+_ACCOUNT_PARAMS: Final[Mapping[str, str | int]] = {"type-front": "WEB_ORDINATEUR"}
+# Any other text of an error could hold an identifier.
+_ERROR_CODE: Final = re.compile(r"ERR_[A-Z_]+")
 
 
 class VeoliaClient:
@@ -38,9 +44,7 @@ class VeoliaClient:
 
     async def contracts(self) -> list[ContractSummary]:
         """List the contracts of the account."""
-        body = await self._get(
-            "contracts", "/espace-client", {"type-front": "WEB_ORDINATEUR"}
-        )
+        body = await self._get("contracts", _ACCOUNT_PATH, _ACCOUNT_PARAMS)
         return parse_contracts(body)
 
     async def contract(self, contract_id: str) -> Contract:
@@ -93,24 +97,48 @@ class VeoliaClient:
     async def _get(
         self, label: str, path: str, params: Mapping[str, str | int] | None = None
     ) -> object:
-        """Read an endpoint, renewing the access token once if it is rejected."""
-        for _ in range(2):
-            token = await self._auth.access_token()
-            reply = await request(
-                self._session,
-                "GET",
-                f"{self._backend}{path}",
-                label=label,
-                headers={"Authorization": f"Bearer {token}"},
-                params=params,
-            )
-            if reply.status in _SUCCESS:
-                return reply.body
-            if reply.status not in _REJECTED:
-                raise VeoliaResponseError(f"{label}: HTTP {reply.status}")
+        """Read an endpoint, trying once more if the access is refused.
+
+        A refusal means that the token is no longer valid or, with a 403, that
+        the access to the contracts expired: reading the account opens it again.
+        """
+        reply = await self._send(label, path, params)
+        if reply.status in _REJECTED:
+            if reply.status == HTTPStatus.FORBIDDEN and path != _ACCOUNT_PATH:
+                await self._send("account", _ACCOUNT_PATH, _ACCOUNT_PARAMS)
+            reply = await self._send(label, path, params)
+        if reply.status in _SUCCESS:
+            return reply.body
+        problem = f"HTTP {reply.status}{_error_code(reply.body)}"
+        if reply.status in _REJECTED:
+            # A brand-new token was rejected too: the credentials are fine.
+            raise VeoliaConnectionError(f"{label}: access refused ({problem})")
+        raise VeoliaResponseError(f"{label}: {problem}")
+
+    async def _send(
+        self, label: str, path: str, params: Mapping[str, str | int] | None
+    ) -> Reply:
+        """Send one request, forgetting the access token if it is rejected."""
+        token = await self._auth.access_token()
+        reply = await request(
+            self._session,
+            "GET",
+            f"{self._backend}{path}",
+            label=label,
+            headers={"Authorization": f"Bearer {token}"},
+            params=params,
+        )
+        if reply.status in _REJECTED:
             self._auth.invalidate(token)
-        # A brand-new token was rejected too: the credentials are fine.
-        raise VeoliaConnectionError(f"{label}: access refused (HTTP {reply.status})")
+        return reply
+
+
+def _error_code(body: object) -> str:
+    """Return the error code of Veolia, ready to be added to a message."""
+    message = body.get("message") if isinstance(body, dict) else None
+    if isinstance(message, str) and _ERROR_CODE.fullmatch(message):
+        return f" {message}"
+    return ""
 
 
 def _months(start: date, end: date) -> Iterator[tuple[int, int]]:

@@ -62,6 +62,20 @@ async def test_unavailable_portal_is_retried(hass: HomeAssistant, veolia, no_wai
     assert not hass.config_entries.flow.async_progress()
 
 
+async def test_expired_access_does_not_stop_the_readings(hass: HomeAssistant, veolia):
+    """Neither a restart nor a refresh needs the user to sign in again."""
+    veolia.publish(daily_record(START, 100, 1.0))
+    veolia.access_expired = True
+    entry = make_entry()
+    await setup_entry(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+
+    veolia.access_expired = True
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.last_update_success
+    assert entry.runtime_data.data.last_day.day == START
+
+
 async def test_removing_an_entry_deletes_its_readings(
     hass: HomeAssistant, veolia, hass_storage
 ):

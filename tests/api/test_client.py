@@ -146,6 +146,34 @@ async def test_refusing_a_new_token_is_not_a_credentials_problem(client, veolia)
     assert len(veolia.sign_ins) == 2
 
 
+async def test_expired_access_is_opened_again(client, veolia):
+    """The access to the contracts expires, even with a valid token."""
+    veolia.access_expired = True
+    contract = await client.contract(CONTRACT_ID)
+    assert contract == CONTRACT
+    assert len(veolia.requested("/espace-client")) == 1
+    assert len(veolia.requested("/facturation")) == 2
+
+
+async def test_access_that_stays_closed_is_reported(client, veolia):
+    """The error names the refusal, and nothing loops."""
+    veolia.access_expired = True
+    veolia.access_reopens = False
+    with pytest.raises(VeoliaConnectionError, match="403 ERR_HABILATION_MANQUANTE"):
+        await client.contract(CONTRACT_ID)
+    assert len(veolia.requested("/espace-client")) == 1
+    assert len(veolia.requested("/facturation")) == 2
+
+
+async def test_error_text_is_not_repeated(client, veolia):
+    """Only a code is safe to show: a sentence could hold an identifier."""
+    body = {"message": f"No contract {CONTRACT_ID}"}
+    veolia.data("/abonnements/42/facturation", None, body, status=404)
+    with pytest.raises(VeoliaResponseError) as caught:
+        await client.contract("42")
+    assert CONTRACT_ID not in str(caught.value)
+
+
 @pytest.mark.parametrize(
     "body",
     [
