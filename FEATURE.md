@@ -151,6 +151,11 @@ custom_components/veolia_eau/
 
 Raw JSON never leaves `api/`: the rest of the code handles typed models.
 
+The access to the contracts expires on the Veolia side, even with a valid token:
+the contract and consumption endpoints then answer 403 until `/espace-client` is
+read. On a 403 the client renews its token, reads the account, then tries once
+more. Errors show the code sent by Veolia (`ERR_…`), never any other text.
+
 ## 5. Quality bar
 
 - `ruff`, `mypy --strict` and `pytest` pass on every commit (hook and CI);
