@@ -155,6 +155,17 @@ async def test_expired_access_is_opened_again(client, veolia):
     assert len(veolia.requested("/facturation")) == 2
 
 
+async def test_expired_consumption_access_is_opened_again(client, veolia):
+    """Reading the account is not enough: the contract must be read too."""
+    veolia.publish(daily_record(START, 100, 1.0))
+    veolia.access_expired = veolia.consumption_expired = True
+    readings = await client.daily(CONTRACT, START, START)
+    assert [reading.day for reading in readings] == [START]
+    assert len(veolia.requested("/espace-client")) == 1
+    assert len(veolia.requested("/facturation")) == 1
+    assert len(veolia.requested("/journalieres")) == 2
+
+
 async def test_access_that_stays_closed_is_reported(client, veolia):
     """The error names the refusal, and nothing loops."""
     veolia.access_expired = True

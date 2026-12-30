@@ -49,9 +49,7 @@ class VeoliaClient:
 
     async def contract(self, contract_id: str) -> Contract:
         """Load what is needed to read the consumption of a contract."""
-        body = await self._get(
-            "contract details", f"/abonnements/{contract_id}/facturation"
-        )
+        body = await self._get("contract details", _contract_path(contract_id))
         return parse_contract(contract_id, body)
 
     async def daily(
@@ -92,20 +90,31 @@ class VeoliaClient:
                 "numero-pds": contract.supply_point,
                 "date-debut-abonnement": contract.start.isoformat(),
             },
+            contract_id=contract.id,
         )
 
     async def _get(
-        self, label: str, path: str, params: Mapping[str, str | int] | None = None
+        self,
+        label: str,
+        path: str,
+        params: Mapping[str, str | int] | None = None,
+        *,
+        contract_id: str | None = None,
     ) -> object:
         """Read an endpoint, trying once more if the access is refused.
 
         A refusal means that the token is no longer valid or, with a 403, that
         the access to the contracts expired: reading the account opens it again.
+        The consumption of a contract also needs its details to be read.
         """
         reply = await self._send(label, path, params)
         if reply.status in _REJECTED:
             if reply.status == HTTPStatus.FORBIDDEN and path != _ACCOUNT_PATH:
                 await self._send("account", _ACCOUNT_PATH, _ACCOUNT_PARAMS)
+                if contract_id is not None:
+                    await self._send(
+                        "contract details", _contract_path(contract_id), None
+                    )
             reply = await self._send(label, path, params)
         if reply.status in _SUCCESS:
             return reply.body
@@ -131,6 +140,10 @@ class VeoliaClient:
         if reply.status in _REJECTED:
             self._auth.invalidate(token)
         return reply
+
+
+def _contract_path(contract_id: str) -> str:
+    return f"/abonnements/{contract_id}/facturation"
 
 
 def _error_code(body: object) -> str:

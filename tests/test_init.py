@@ -70,7 +70,7 @@ async def test_expired_access_does_not_stop_the_readings(hass: HomeAssistant, ve
     await setup_entry(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
 
-    veolia.access_expired = True
+    veolia.access_expired = veolia.consumption_expired = True
     await entry.runtime_data.async_refresh()
     assert entry.runtime_data.last_update_success
     assert entry.runtime_data.data.last_day.day == START
