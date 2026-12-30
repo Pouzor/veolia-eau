@@ -73,9 +73,14 @@ class RecordingClient(VeoliaClient):
         self.recording: list[dict[str, Any]] = []
 
     async def _get(
-        self, label: str, path: str, params: Mapping[str, str | int] | None = None
+        self,
+        label: str,
+        path: str,
+        params: Mapping[str, str | int] | None = None,
+        *,
+        contract_id: str | None = None,
     ) -> object:
-        body = await super()._get(label, path, params)
+        body = await super()._get(label, path, params, contract_id=contract_id)
         self.recording.append({"request": label, "body": mask(body)})
         return body
 

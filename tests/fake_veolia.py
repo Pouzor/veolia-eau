@@ -57,8 +57,10 @@ class FakeVeolia:
         self.sign_ins: list[str] = []
         self.valid_tokens: set[str] = set()
         self.reject_all_tokens = False
-        # Reading the account opens the access to the contracts for a while.
+        # Reading the account opens the access to the contracts for a while, and
+        # reading a contract opens the access to its consumption.
         self.access_expired = False
+        self.consumption_expired = False
         self.access_reopens = True
         self.tariff_status = HTTPStatus.OK
         self.rejection = HTTPStatus.UNAUTHORIZED
@@ -107,6 +109,10 @@ class FakeVeolia:
                 self.access_expired = self.access_expired and not self.access_reopens
             elif self.access_expired:
                 return self._access_refused(method, url)
+            elif path.endswith("/facturation"):
+                self.consumption_expired = False
+            elif path.startswith("/consommations/") and self.consumption_expired:
+                return self._access_refused(method, url)
             if body is None:
                 return AiohttpClientMockResponse(method, url, status)
             return AiohttpClientMockResponse(method, url, status, json=body)
@@ -137,7 +143,7 @@ class FakeVeolia:
         token = self.mocker.mock_calls[-1][3]["Authorization"].split()[1]
         if self.reject_all_tokens or token not in self.valid_tokens:
             return AiohttpClientMockResponse(method, url, self.rejection)
-        if self.access_expired:
+        if self.access_expired or self.consumption_expired:
             return self._access_refused(method, url)
         month = f"{url.query['annee']}-{int(url.query['mois']):02}"
         body = [r for r in self.published if r["date_releve"].startswith(month)]

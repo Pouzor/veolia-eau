@@ -152,9 +152,11 @@ custom_components/veolia_eau/
 Raw JSON never leaves `api/`: the rest of the code handles typed models.
 
 The access to the contracts expires on the Veolia side, even with a valid token:
-the contract and consumption endpoints then answer 403 until `/espace-client` is
-read. On a 403 the client renews its token, reads the account, then tries once
-more. Errors show the code sent by Veolia (`ERR_…`), never any other text.
+the contract and consumption endpoints then answer 403. Reading `/espace-client`
+alone does not open the consumption again (seen on 30/12/2026), while it answers
+after `/abonnements/<id>/facturation` is read. On a 403 the client renews its
+token, reads the account and, for the consumption, the contract details, then
+tries once more. Errors show the code sent by Veolia (`ERR_…`), never any other text.
 
 ## 5. Quality bar
 
